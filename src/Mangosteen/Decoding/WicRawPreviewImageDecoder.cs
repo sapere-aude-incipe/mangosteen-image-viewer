@@ -29,6 +29,7 @@ public sealed class WicRawPreviewImageDecoder : IImageDecoder
             var decoder = WicImageDecoder.CreateDecoder(stream, BitmapCacheOption.OnDemand);
             var frame = decoder.Frames.FirstOrDefault()
                 ?? throw new InvalidDataException("WIC did not return any RAW image frames.");
+            RawSubImageProbe.ThrowIfOnlyThumbnail(path, frame.PixelWidth, frame.PixelHeight, Name);
             var origin = WicImageDecoder.GetOrientation(frame);
             var size = ImageOrientation.GetOrientedSize(frame.PixelWidth, frame.PixelHeight, origin);
 
@@ -50,6 +51,7 @@ public sealed class WicRawPreviewImageDecoder : IImageDecoder
             var decoder = WicImageDecoder.CreateDecoder(stream, BitmapCacheOption.OnDemand);
             var frame = decoder.Frames.FirstOrDefault()
                 ?? throw new InvalidDataException("WIC did not return any RAW image frames.");
+            RawSubImageProbe.ThrowIfOnlyThumbnail(request.Path, frame.PixelWidth, frame.PixelHeight, Name);
             var origin = WicImageDecoder.GetOrientation(frame);
             var metadataSize = ImageOrientation.GetOrientedSize(frame.PixelWidth, frame.PixelHeight, origin);
             var metadata = new ImageMetadata(request.Path, metadataSize.Width, metadataSize.Height, 1, Name);

@@ -44,6 +44,7 @@ public sealed class WicImageDecoder : IImageDecoder
             var decoder = CreateDecoder(stream, BitmapCacheOption.OnDemand);
             var frame = decoder.Frames.FirstOrDefault()
                 ?? throw new InvalidDataException("WIC did not return any image frames.");
+            RawSubImageProbe.ThrowIfOnlyThumbnail(path, frame.PixelWidth, frame.PixelHeight, Name);
             var origin = GetOrientation(frame);
             var size = ImageOrientation.GetOrientedSize(frame.PixelWidth, frame.PixelHeight, origin);
 
@@ -63,6 +64,7 @@ public sealed class WicImageDecoder : IImageDecoder
             var decoder = CreateDecoder(stream, InitialDecodeCacheOption);
             var firstFrame = decoder.Frames.FirstOrDefault()
                 ?? throw new InvalidDataException("WIC did not return any image frames.");
+            RawSubImageProbe.ThrowIfOnlyThumbnail(request.Path, firstFrame.PixelWidth, firstFrame.PixelHeight, Name);
             var origin = GetOrientation(firstFrame);
             var size = ImageOrientation.GetOrientedSize(firstFrame.PixelWidth, firstFrame.PixelHeight, origin);
 

@@ -38,6 +38,7 @@ public sealed class VipsImageDecoder : IImageDecoder
         {
             token.ThrowIfCancellationRequested();
             using var image = Open(path, access: Enums.Access.Sequential);
+            RawSubImageProbe.ThrowIfOnlyThumbnail(path, image.Width, image.Height, Name);
             var normalized = NormalizeForViewer(image, decodeForPixels: false);
             try
             {
@@ -60,6 +61,7 @@ public sealed class VipsImageDecoder : IImageDecoder
         {
             token.ThrowIfCancellationRequested();
             using var metadataImage = Open(request.Path, access: Enums.Access.Sequential);
+            RawSubImageProbe.ThrowIfOnlyThumbnail(request.Path, metadataImage.Width, metadataImage.Height, Name);
             var normalizedMetadata = NormalizeForViewer(metadataImage, decodeForPixels: false);
             try
             {

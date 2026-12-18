@@ -42,6 +42,14 @@ internal static class LargeImageClassifier
             return new LargeImageClassification(true, estimatedBytes, "large-document format");
         }
 
+        if (estimatedBytes >= decodedByteThreshold &&
+            ImageFileExtensions.RawImageExtensions.Contains(ImageFileExtensions.NormalizeExtension(path)) &&
+            RawSubImageProbe.TryGetMainImageSize(path) is not null)
+        {
+            // The tiled renderer reads through libvips, which would only see the thumbnail.
+            return new LargeImageClassification(false, estimatedBytes, "full image is in a RAW sub-image");
+        }
+
         if (estimatedBytes >= decodedByteThreshold)
         {
             return new LargeImageClassification(true, estimatedBytes, "decoded image exceeds threshold");
