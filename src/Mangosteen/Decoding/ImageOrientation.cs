@@ -35,7 +35,7 @@ internal static class ImageOrientation
             var canvas = surface.Canvas;
 
             ApplyCanvasTransform(canvas, source.Width, source.Height, origin);
-            canvas.DrawImage(source, 0, 0);
+            canvas.DrawImage(source, 0, 0, SKSamplingOptions.Default, null);
             canvas.Flush();
 
             return surface.Snapshot();

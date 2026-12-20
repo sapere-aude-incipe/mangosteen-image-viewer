@@ -323,7 +323,7 @@ public sealed class MagickImageDecoderTests
         {
             using (var source = new MagickImage(MagickColors.Red, 8, 4))
             {
-                SetExifOrientation(source, OrientationType.RightTop);
+                SetExifOrientation(source, ImageMagick.Orientation.RightTop);
                 source.Write(path);
             }
 
@@ -357,7 +357,7 @@ public sealed class MagickImageDecoderTests
         {
             using (var source = new MagickImage(MagickColors.Red, 80, 40))
             {
-                SetExifOrientation(source, OrientationType.RightTop);
+                SetExifOrientation(source, ImageMagick.Orientation.RightTop);
                 source.Write(path);
             }
 
@@ -381,7 +381,7 @@ public sealed class MagickImageDecoderTests
         }
     }
 
-    private static void SetExifOrientation(MagickImage image, OrientationType orientation)
+    private static void SetExifOrientation(MagickImage image, ImageMagick.Orientation orientation)
     {
         var profile = new ExifProfile();
         profile.SetValue(ExifTag.Orientation, (ushort)orientation);
