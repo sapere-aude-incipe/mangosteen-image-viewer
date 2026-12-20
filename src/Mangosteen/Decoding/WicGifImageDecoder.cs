@@ -76,6 +76,7 @@ public sealed class WicGifImageDecoder : IImageDecoder
 
         var frames = new List<DecodedFrame>(decoder.Frames.Count);
         SKImage? restorePrevious = null;
+        var ownsRestorePrevious = false;
         var previousDisposal = 0;
         var previousRect = SKRect.Empty;
         var previousClearColor = backgroundColor;
@@ -85,14 +86,16 @@ public sealed class WicGifImageDecoder : IImageDecoder
             {
                 token.ThrowIfCancellationRequested();
                 ApplyDisposal(canvas, previousDisposal, previousRect, previousClearColor, restorePrevious);
-                restorePrevious?.Dispose();
-                restorePrevious = null;
+                ReleaseRestorePrevious(ref restorePrevious, ownsRestorePrevious);
 
                 var frameRect = GetScaledFrameRect(bitmapFrame, metadata, target);
                 var disposal = GetMetadataInt(bitmapFrame.Metadata, "/grctlext/Disposal");
                 if (disposal == 3)
                 {
+                    // When nothing was drawn since the last frame's snapshot, Skia returns that same
+                    // image object again. It then belongs to the frame list and must not be disposed here.
                     restorePrevious = surface.Snapshot();
+                    ownsRestorePrevious = frames.Count == 0 || !ReferenceEquals(restorePrevious, frames[^1].Image);
                 }
 
                 using var source = CreatePremultipliedSkiaImage(bitmapFrame, request.MaxDecodedBytes);
@@ -120,8 +123,18 @@ public sealed class WicGifImageDecoder : IImageDecoder
         }
         finally
         {
+            ReleaseRestorePrevious(ref restorePrevious, ownsRestorePrevious);
+        }
+    }
+
+    private static void ReleaseRestorePrevious(ref SKImage? restorePrevious, bool owned)
+    {
+        if (owned)
+        {
             restorePrevious?.Dispose();
         }
+
+        restorePrevious = null;
     }
 
     private static void ApplyDisposal(
