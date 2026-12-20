@@ -1,4 +1,4 @@
-using Mangosteen.Core;
+﻿using Mangosteen.Core;
 using Mangosteen.Decoding;
 using ImageMagick;
 using SkiaSharp;
@@ -137,6 +137,77 @@ public sealed class WicGifImageDecoderTests
                 File.Delete(path);
             }
         }
+    }
+
+    [TestMethod]
+    public async Task DecodeAsync_Restore_Previous_Disposal_After_Plain_Frame_Keeps_All_Frames_Valid()
+    {
+        // A "restore previous" frame right after a frame without disposal made Skia hand back the
+        // previous frame's image as the restore snapshot; disposing it crashed the viewer.
+        var path = CreateTempPath();
+        var expectedFrames = new List<SKImage>();
+        try
+        {
+            WriteRestorePreviousGif(path);
+            using (var expectedCollection = new MagickImageCollection(path))
+            {
+                expectedCollection.Coalesce();
+                foreach (var frame in expectedCollection)
+                {
+                    expectedFrames.Add(SKImage.FromEncodedData(frame.ToByteArray(MagickFormat.Png)));
+                }
+            }
+
+            var decoder = new WicGifImageDecoder();
+            using var decoded = await decoder.DecodeAsync(
+                new ImageDecodeRequest(path, new PixelSize(40, 40), FullResolution: true),
+                CancellationToken.None);
+
+            Assert.AreEqual(expectedFrames.Count, decoded.FrameCount);
+            for (var index = 0; index < expectedFrames.Count; index++)
+            {
+                AssertImagesSimilar(expectedFrames[index], decoded.Frames[index].Image, maximumMeanChannelDelta: 2);
+            }
+        }
+        finally
+        {
+            foreach (var frame in expectedFrames)
+            {
+                frame.Dispose();
+            }
+
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+    }
+
+    private static void WriteRestorePreviousGif(string path)
+    {
+        GifDisposeMethod[] disposals =
+        [
+            GifDisposeMethod.None, GifDisposeMethod.Previous, GifDisposeMethod.None,
+            GifDisposeMethod.Previous, GifDisposeMethod.None
+        ];
+        using var images = new MagickImageCollection();
+        images.Add(new MagickImage(MagickColors.SeaGreen, 40, 40)
+        {
+            AnimationDelay = 5,
+            GifDisposeMethod = disposals[0]
+        });
+        for (var index = 1; index < disposals.Length; index++)
+        {
+            var frame = new MagickImage(index % 2 == 0 ? MagickColors.Gold : MagickColors.MediumOrchid, 10, 10)
+            {
+                AnimationDelay = 5,
+                GifDisposeMethod = disposals[index]
+            };
+            frame.Page = new MagickGeometry(index * 6, index * 5, 10, 10);
+            images.Add(frame);
+        }
+
+        images.Write(path);
     }
 
     private static void WriteTwoFrameGif(string path)
