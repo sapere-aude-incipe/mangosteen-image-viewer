@@ -139,6 +139,16 @@ public sealed class VipsImageDecoder : IImageDecoder
             return Open(path, access: Enums.Access.Sequential);
         }
 
+        // Linear DNGs are rendered from their sub-image; a file-based thumbnail would read the
+        // small preview in the first IFD instead.
+        if (LinearDngSource.TryOpen(path) is { } dng)
+        {
+            using (dng)
+            {
+                return dng.ThumbnailImage(target.Width, height: target.Height, size: Enums.Size.Down, noRotate: false);
+            }
+        }
+
         // libvips thumbnail uses loader-side shrink paths where the codec supports them
         // (notably large JPEG/TIFF), avoiding full BGRA materialization for previews.
         return VipsImage.Thumbnail(
@@ -152,10 +162,7 @@ public sealed class VipsImageDecoder : IImageDecoder
 
     private static VipsImage Open(string path, Enums.Access access)
     {
-        return VipsImage.NewFromFile(
-            path,
-            access: access,
-            failOn: Enums.FailOn.None);
+        return LinearDngSource.OpenOrLoad(path, access);
     }
 
     private static VipsImage NormalizeForViewer(VipsImage image, bool decodeForPixels)
