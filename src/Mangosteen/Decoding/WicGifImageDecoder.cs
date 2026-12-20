@@ -144,7 +144,7 @@ public sealed class WicGifImageDecoder : IImageDecoder
         else if (disposal == 3 && restorePrevious is not null)
         {
             using var restorePaint = new SKPaint { BlendMode = SKBlendMode.Src };
-            canvas.DrawImage(restorePrevious, 0, 0, restorePaint);
+            canvas.DrawImage(restorePrevious, 0, 0, SKSamplingOptions.Default, restorePaint);
         }
     }
 

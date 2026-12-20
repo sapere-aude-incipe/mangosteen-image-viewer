@@ -41,7 +41,7 @@ public sealed class SkiaImageDecoderTests
         {
             using (var source = new MagickImage(MagickColors.Red, 8, 4))
             {
-                SetExifOrientation(source, OrientationType.RightTop);
+                SetExifOrientation(source, ImageMagick.Orientation.RightTop);
                 source.Write(path);
             }
 
@@ -294,7 +294,7 @@ public sealed class SkiaImageDecoderTests
         StringAssert.Contains(ex.Message, "single-frame buffer limit");
     }
 
-    private static void SetExifOrientation(MagickImage image, OrientationType orientation)
+    private static void SetExifOrientation(MagickImage image, ImageMagick.Orientation orientation)
     {
         var profile = new ExifProfile();
         profile.SetValue(ExifTag.Orientation, (ushort)orientation);

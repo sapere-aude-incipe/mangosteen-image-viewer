@@ -282,7 +282,7 @@ public sealed class MagickImageDecoder : IImageDecoder
     }
 
     private static byte[] ExportPixels<TQuantum>(IMagickImage<TQuantum> frame)
-        where TQuantum : struct, IConvertible
+        where TQuantum : unmanaged, IConvertible
     {
         return frame.GetPixels().ToByteArray(PixelMapping.BGRA)
             ?? throw new InvalidDataException("Magick.NET could not export image pixels.");

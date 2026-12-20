@@ -1,0 +1,74 @@
+name: Dependabot lock files
+
+# Dependabot updates packages.lock.json on Linux, which records a linux-x64 section this
+# Windows-only app does not have. Locked-mode restores (CI, PR builds and releases) then fail
+# with NU1004. This job rebuilds the lock files on Windows, pushes them to the Dependabot
+# branch and reruns the checks there.
+#
+# Pushes made with GITHUB_TOKEN do not start new workflow runs, so the checks are started
+# with workflow_dispatch (which GITHUB_TOKEN may do). That also means this job never
+# triggers itself.
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependabot-lock-files-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    name: Refresh lock files on Windows
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: windows-latest
+    permissions:
+      contents: write
+      actions: write
+
+    steps:
+      - name: Check out the Dependabot branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Rebuild lock files
+        run: dotnet restore Mangosteen.slnx --force-evaluate
+
+      - name: Push lock files and rerun checks
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          git diff --quiet -- "*packages.lock.json"
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Lock files already match a Windows restore."
+            exit 0
+          }
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "*packages.lock.json"
+          git commit -m "Rebuild NuGet lock files on Windows"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git push origin "HEAD:refs/heads/$env:HEAD_REF"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          gh workflow run ci.yml --ref $env:HEAD_REF
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          gh workflow run pr-artifacts.yml --ref $env:HEAD_REF
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

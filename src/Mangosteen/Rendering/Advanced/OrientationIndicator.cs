@@ -88,7 +88,7 @@ internal static class OrientationIndicator
             paint.Color = darkMode ? new SKColor(27, 31, 36) : SKColors.White;
             var label = "XYZ"[end.Axis].ToString();
             font.MeasureText(label, out var bounds);
-            canvas.DrawText(label, end.X - bounds.MidX, end.Y - bounds.MidY, font, paint);
+            canvas.DrawText(label, end.X - bounds.MidX, end.Y - bounds.MidY, SKTextAlign.Left, font, paint);
         }
         return bitmap;
     }

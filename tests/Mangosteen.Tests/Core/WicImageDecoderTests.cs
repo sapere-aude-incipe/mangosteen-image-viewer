@@ -45,7 +45,7 @@ public sealed class WicImageDecoderTests
         var path = CreateTempImagePath(".jpg");
         try
         {
-            WriteJpegWithOrientation(path, 8, 4, OrientationType.RightTop);
+            WriteJpegWithOrientation(path, 8, 4, ImageMagick.Orientation.RightTop);
 
             var decoder = new WicImageDecoder();
             using var image = await decoder.DecodeAsync(
@@ -285,7 +285,7 @@ public sealed class WicImageDecoderTests
         return source;
     }
 
-    private static void WriteJpegWithOrientation(string path, int width, int height, OrientationType orientation)
+    private static void WriteJpegWithOrientation(string path, int width, int height, ImageMagick.Orientation orientation)
     {
         using var image = new MagickImage(MagickColors.Red, (uint)width, (uint)height)
         {
