@@ -266,7 +266,7 @@ internal sealed class VipsLargeImageSource : ILargeImageSource
 
     internal static VipsImage CreateLevel(string path, ImagePyramidLevel level)
     {
-        using (var header = VipsImage.NewFromFile(path, access: Enums.Access.Sequential, failOn: Enums.FailOn.None))
+        using (var header = LinearDngSource.OpenOrLoad(path, Enums.Access.Sequential))
         {
             // Thumbnail always returns 8-bit sRGB-style pixels and converts CMYK with a different
             // rendering intent than the full-resolution tiles. Those sources are reduced here
@@ -373,7 +373,8 @@ internal sealed class VipsLargeImageSource : ILargeImageSource
 
     private static VipsImage Open(string path)
     {
-        return VipsImage.NewFromFile(path, access: Enums.Access.Random, failOn: Enums.FailOn.None);
+        // Linear DNGs (VueScan scans) are rendered from their full-size sub-image.
+        return LinearDngSource.OpenOrLoad(path, Enums.Access.Random);
     }
 
     private static VipsImage EnsureRgba(VipsImage image)

@@ -44,9 +44,11 @@ internal static class LargeImageClassifier
 
         if (estimatedBytes >= decodedByteThreshold &&
             ImageFileExtensions.RawImageExtensions.Contains(ImageFileExtensions.NormalizeExtension(path)) &&
-            RawSubImageProbe.TryGetMainImageSize(path) is not null)
+            RawSubImageProbe.TryGetMainImageSize(path) is not null &&
+            !LinearDngSource.CanOpen(path))
         {
-            // The tiled renderer reads through libvips, which would only see the thumbnail.
+            // The tiled renderer reads through libvips, which would only see the thumbnail;
+            // linear DNGs are the exception, LinearDngSource renders their sub-image.
             return new LargeImageClassification(false, estimatedBytes, "full image is in a RAW sub-image");
         }
 
