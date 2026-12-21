@@ -24,7 +24,8 @@ renderer stands aside regardless of the setting.
 
 - libvips decodes only the visible 512-pixel tiles and a one-tile margin.
 - A power-of-two pyramid supplies a suitable resolution for the current zoom.
-- OpenGL textures are kept within a 384 MiB in-memory budget.
+- OpenGL textures are kept within a 384 MiB in-memory budget, except that the tiles
+  of the current view always stay loaded.
 - Losslessly compressed tiles are cached under
   `%LocalAppData%\Mangosteen Image Viewer\Cache\LargeImageTiles` and invalidated
   when the source file changes.

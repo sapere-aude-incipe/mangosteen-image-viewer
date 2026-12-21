@@ -266,6 +266,10 @@
   <data name="Performance" xml:space="preserve"><value>パフォーマンス</value></data>
   <data name="ResetView" xml:space="preserve"><value>表示をリセット</value></data>
   <data name="RotationUnavailable" xml:space="preserve"><value>この表示モードでは回転できません。</value></data>
+  <data name="MinimizeWindow" xml:space="preserve"><value>最小化</value></data>
+  <data name="MaximizeWindow" xml:space="preserve"><value>最大化</value></data>
+  <data name="RestoreWindow" xml:space="preserve"><value>元に戻す</value></data>
+  <data name="CloseWindow" xml:space="preserve"><value>閉じる</value></data>
   <data name="NoFileOpen" xml:space="preserve"><value>この操作を行うにはファイルを開いてください。</value></data>
   <data name="AlreadyActualPixels" xml:space="preserve"><value>すでに実際のピクセルで表示されています。</value></data>
   <data name="NoPreviousFile" xml:space="preserve"><value>このフォルダーに前のファイルはありません。</value></data>

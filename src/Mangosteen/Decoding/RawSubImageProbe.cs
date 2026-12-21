@@ -84,13 +84,19 @@ internal static class RawSubImageProbe
     {
         try
         {
-            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 4096, FileOptions.RandomAccess);
-            return TryRead(stream);
+            return Read(path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             return null;
         }
+    }
+
+    /// <summary>Like <see cref="TryRead(string)"/>, but a file that cannot be read throws instead of returning null.</summary>
+    internal static SubImageLayout? Read(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 4096, FileOptions.RandomAccess);
+        return TryRead(stream);
     }
 
     internal static SubImageLayout? TryRead(Stream stream)
@@ -113,12 +119,24 @@ internal static class RawSubImageProbe
         else return null;
 
         reader.BigEndian = bigEndian;
-        if (reader.U16(header[2..]) != 42)
+        long firstIfd;
+        switch (reader.U16(header[2..]))
         {
-            return null; // not classic TIFF (BigTIFF RAW files are not handled here)
+            case 42:
+                firstIfd = reader.U32(header[4..]);
+                break;
+            case 43 when reader.U16(header[4..]) == 8:
+                // BigTIFF, which files over 4 GB need: 64-bit offsets, the first one at byte 8.
+                Span<byte> bigOffset = stackalloc byte[8];
+                if (!reader.TryReadAt(8, bigOffset)) return null;
+                reader.IsBigTiff = true;
+                firstIfd = (long)reader.U64(bigOffset);
+                break;
+            default:
+                return null;
         }
 
-        if (!reader.TryReadIfd(reader.U32(header[4..]), out var first) ||
+        if (!reader.TryReadIfd(firstIfd, out var first) ||
             ((long)first.GetScalar(NewSubFileTypeTag) & 1) == 0)
         {
             return null; // the first image is the real picture
@@ -129,7 +147,7 @@ internal static class RawSubImageProbe
         var subIfds = first.GetArray(SubIfdsTag, MaxSubIfds);
         for (var index = 0; index < subIfds.Length; index++)
         {
-            if (!reader.TryReadIfd((uint)subIfds[index], out var sub) ||
+            if (!reader.TryReadIfd((long)subIfds[index], out var sub) ||
                 sub.GetScalar(NewSubFileTypeTag) != 0 ||
                 sub.Width <= 0 || sub.Height <= 0)
             {
@@ -229,15 +247,20 @@ internal static class RawSubImageProbe
 
         public bool BigEndian { get; set; }
 
+        public bool IsBigTiff { get; set; }
+
         public ushort U16(ReadOnlySpan<byte> bytes) =>
             BigEndian ? BinaryPrimitives.ReadUInt16BigEndian(bytes) : BinaryPrimitives.ReadUInt16LittleEndian(bytes);
 
         public uint U32(ReadOnlySpan<byte> bytes) =>
             BigEndian ? BinaryPrimitives.ReadUInt32BigEndian(bytes) : BinaryPrimitives.ReadUInt32LittleEndian(bytes);
 
+        public ulong U64(ReadOnlySpan<byte> bytes) =>
+            BigEndian ? BinaryPrimitives.ReadUInt64BigEndian(bytes) : BinaryPrimitives.ReadUInt64LittleEndian(bytes);
+
         public bool TryReadAt(long offset, Span<byte> buffer)
         {
-            if (offset < 0 || offset + buffer.Length > stream.Length)
+            if (offset < 0 || offset > stream.Length - buffer.Length)
             {
                 return false;
             }
@@ -247,23 +270,28 @@ internal static class RawSubImageProbe
             return true;
         }
 
-        public bool TryReadIfd(uint offset, out IfdFields fields)
+        public bool TryReadIfd(long offset, out IfdFields fields)
         {
             fields = new IfdFields([], []);
-            Span<byte> countBytes = stackalloc byte[2];
+            // BigTIFF widens the entry count, each entry's value count and its value or offset to 8 bytes.
+            var countSize = IsBigTiff ? 8 : 2;
+            var entrySize = IsBigTiff ? 20 : 12;
+            var inlineSize = IsBigTiff ? 8 : 4;
+            Span<byte> countBytes = stackalloc byte[countSize];
             if (offset < 8 || !TryReadAt(offset, countBytes))
             {
                 return false;
             }
 
-            var count = U16(countBytes);
-            if (count == 0 || count > MaxEntriesPerIfd)
+            var entryCount = IsBigTiff ? U64(countBytes) : U16(countBytes);
+            if (entryCount == 0 || entryCount > MaxEntriesPerIfd)
             {
                 return false;
             }
 
-            var entries = new byte[count * 12];
-            if (!TryReadAt(offset + 2L, entries))
+            var count = (int)entryCount;
+            var entries = new byte[count * entrySize];
+            if (!TryReadAt(offset + countSize, entries))
             {
                 return false;
             }
@@ -272,7 +300,7 @@ internal static class RawSubImageProbe
             var present = new HashSet<ushort>();
             for (var i = 0; i < count; i++)
             {
-                var entry = entries.AsSpan(i * 12, 12);
+                var entry = entries.AsSpan(i * entrySize, entrySize);
                 var tag = U16(entry);
                 present.Add(tag);
                 if (!WantedTags.Contains(tag))
@@ -281,19 +309,20 @@ internal static class RawSubImageProbe
                 }
 
                 var type = U16(entry[2..]);
-                var valueCount = U32(entry[4..]);
+                var valueCount = IsBigTiff ? U64(entry[4..]) : U32(entry[4..]);
+                var value = entry[(entrySize - inlineSize)..];
                 if (valueCount == 0 || valueCount > MaxArrayValues || GetTypeSize(type) is not (> 0 and var size))
                 {
                     continue;
                 }
 
-                var byteCount = (int)(valueCount * size);
+                var byteCount = (int)valueCount * size;
                 var data = new byte[byteCount];
-                if (byteCount <= 4)
+                if (byteCount <= inlineSize)
                 {
-                    entry.Slice(8, byteCount).CopyTo(data);
+                    value[..byteCount].CopyTo(data);
                 }
-                else if (!TryReadAt(U32(entry[8..]), data))
+                else if (!TryReadAt(IsBigTiff ? (long)U64(value) : U32(value), data))
                 {
                     continue;
                 }
@@ -311,6 +340,7 @@ internal static class RawSubImageProbe
             3 or 8 => 2,           // SHORT, SSHORT
             4 or 9 or 11 or 13 => 4, // LONG, SLONG, FLOAT, IFD
             5 or 10 or 12 => 8,    // RATIONAL, SRATIONAL, DOUBLE
+            16 or 17 or 18 => 8,   // LONG8, SLONG8, IFD8 (BigTIFF)
             _ => 0
         };
 
@@ -333,6 +363,8 @@ internal static class RawSubImageProbe
                     12 => BitConverter.Int64BitsToDouble(BigEndian
                         ? BinaryPrimitives.ReadInt64BigEndian(data.AsSpan(i * 8))
                         : BinaryPrimitives.ReadInt64LittleEndian(data.AsSpan(i * 8))),
+                    16 or 18 => U64(data.AsSpan(i * 8)),
+                    17 => (long)U64(data.AsSpan(i * 8)),
                     _ => 0
                 };
             }

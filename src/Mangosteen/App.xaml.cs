@@ -33,6 +33,7 @@ public partial class App : Application
         StartupDiagnostics.Mark("app.startup.begin", launch.FilePath is null ? null : System.IO.Path.GetFileName(launch.FilePath));
         base.OnStartup(e);
         DispatcherUnhandledException += App_DispatcherUnhandledException;
+        ErrorLog.Install();
 
         if (launch.RequestShutdown)
         {

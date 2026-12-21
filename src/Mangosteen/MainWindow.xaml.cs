@@ -358,12 +358,9 @@ public partial class MainWindow : Window
         var deleteImageText = LocalizedText.Get(LocalizedText.DeleteImage);
         var rotateLeftText = LocalizedText.Get(LocalizedText.RotateLeft);
         var rotateRightText = LocalizedText.Get(LocalizedText.RotateRight);
-        PreviousButton.ToolTip = $"{previousImageText} (←)";
-        NextButton.ToolTip = $"{nextImageText} (→)";
         ActualPixelsButton.ToolTip = $"{actualPixelsText} (1 / F)";
         ZoomPopupButton.ToolTip = zoomText;
         ShowInFolderButton.ToolTip = showInFolderText;
-        DeleteButton.ToolTip = $"{deleteImageText} (Del)";
         RotateLeftButton.ToolTip = rotateLeftText;
         RotateRightButton.ToolTip = rotateRightText;
         ResetRotationButton.Content = LocalizedText.Get(LocalizedText.ResetRotation);
@@ -395,6 +392,12 @@ public partial class MainWindow : Window
         UpdateSettingsMenuChecks();
         UpdateZoomText();
         UpdateRotationControls();
+        UpdateDisabledToolbarTooltips();
+        UpdateMaximizeRestoreButton();
+        MinimizeButton.ToolTip = LocalizedText.Get(LocalizedText.MinimizeWindow);
+        CloseWindowButton.ToolTip = LocalizedText.Get(LocalizedText.CloseWindow);
+        AutomationProperties.SetName(MinimizeButton, LocalizedText.Get(LocalizedText.MinimizeWindow));
+        AutomationProperties.SetName(CloseWindowButton, LocalizedText.Get(LocalizedText.CloseWindow));
     }
 
     private void OptionsHelpMenuItem_Click(object sender, RoutedEventArgs e)
@@ -4139,7 +4142,7 @@ public partial class MainWindow : Window
 
     private static void TraceBackgroundError(string context, Exception exception)
     {
-        Debug.WriteLine($"{context}: {exception}");
+        Trace.WriteLine($"{context}: {exception}");
     }
 
     private nint WindowProc(nint hwnd, int message, nint wParam, nint lParam, ref bool handled)
@@ -4210,7 +4213,9 @@ public partial class MainWindow : Window
     {
         var isMaximized = WindowState == WindowState.Maximized;
         MaximizeRestoreIcon.Text = isMaximized ? RestoreWindowIconGlyph : MaximizeWindowIconGlyph;
-        MaximizeRestoreButton.ToolTip = isMaximized ? "Restore" : "Maximize";
+        MaximizeRestoreButton.ToolTip = LocalizedText.Get(
+            isMaximized ? LocalizedText.RestoreWindow : LocalizedText.MaximizeWindow);
+        AutomationProperties.SetName(MaximizeRestoreButton, (string)MaximizeRestoreButton.ToolTip);
     }
 
     private void UpdateActualPixelsIcon()
@@ -4527,10 +4532,16 @@ public partial class MainWindow : Window
 
     private void UpdateDisabledToolbarTooltips()
     {
-        PreviousButton.ToolTip = LocalizedText.Get(PreviousButton.IsEnabled ? LocalizedText.PreviousImage : LocalizedText.NoPreviousFile);
-        NextButton.ToolTip = LocalizedText.Get(NextButton.IsEnabled ? LocalizedText.NextImage : LocalizedText.NoNextFile);
+        PreviousButton.ToolTip = PreviousButton.IsEnabled
+            ? $"{LocalizedText.Get(LocalizedText.PreviousImage)} (←)"
+            : LocalizedText.Get(LocalizedText.NoPreviousFile);
+        NextButton.ToolTip = NextButton.IsEnabled
+            ? $"{LocalizedText.Get(LocalizedText.NextImage)} (→)"
+            : LocalizedText.Get(LocalizedText.NoNextFile);
         ShowInFolderButton.ToolTip = LocalizedText.Get(ShowInFolderButton.IsEnabled ? LocalizedText.ShowImageInFolder : LocalizedText.NoFileOpen);
-        DeleteButton.ToolTip = LocalizedText.Get(DeleteButton.IsEnabled ? LocalizedText.DeleteImage : LocalizedText.NoFileOpen);
+        DeleteButton.ToolTip = DeleteButton.IsEnabled
+            ? $"{LocalizedText.Get(LocalizedText.DeleteImage)} (Del)"
+            : LocalizedText.Get(LocalizedText.NoFileOpen);
         RotateLeftButton.ToolTip = LocalizedText.Get(RotateLeftButton.IsEnabled ? LocalizedText.RotateLeft : LocalizedText.RotationUnavailable);
         RotateRightButton.ToolTip = LocalizedText.Get(RotateRightButton.IsEnabled ? LocalizedText.RotateRight : LocalizedText.RotationUnavailable);
         if (!ActualPixelsButton.IsEnabled && _image is null) ActualPixelsButton.ToolTip = LocalizedText.Get(LocalizedText.NoFileOpen);

@@ -266,6 +266,10 @@
   <data name="Performance" xml:space="preserve"><value>效能</value></data>
   <data name="ResetView" xml:space="preserve"><value>重設檢視</value></data>
   <data name="RotationUnavailable" xml:space="preserve"><value>此檢視模式下無法旋轉。</value></data>
+  <data name="MinimizeWindow" xml:space="preserve"><value>最小化</value></data>
+  <data name="MaximizeWindow" xml:space="preserve"><value>最大化</value></data>
+  <data name="RestoreWindow" xml:space="preserve"><value>還原</value></data>
+  <data name="CloseWindow" xml:space="preserve"><value>關閉</value></data>
   <data name="NoFileOpen" xml:space="preserve"><value>請開啟檔案以使用此命令。</value></data>
   <data name="AlreadyActualPixels" xml:space="preserve"><value>已按實際像素顯示。</value></data>
   <data name="NoPreviousFile" xml:space="preserve"><value>此資料夾中沒有上一個檔案。</value></data>

@@ -266,6 +266,10 @@ Wersje przenośne nie mogą aktualizować się w miejscu. Otworzyć stronę GitH
   <data name="Performance" xml:space="preserve"><value>Wydajność</value></data>
   <data name="ResetView" xml:space="preserve"><value>Resetuj widok</value></data>
   <data name="RotationUnavailable" xml:space="preserve"><value>Obracanie jest niedostępne w tym trybie wyświetlania.</value></data>
+  <data name="MinimizeWindow" xml:space="preserve"><value>Minimalizuj</value></data>
+  <data name="MaximizeWindow" xml:space="preserve"><value>Maksymalizuj</value></data>
+  <data name="RestoreWindow" xml:space="preserve"><value>Przywróć</value></data>
+  <data name="CloseWindow" xml:space="preserve"><value>Zamknij</value></data>
   <data name="NoFileOpen" xml:space="preserve"><value>Otwórz plik, aby użyć tego polecenia.</value></data>
   <data name="AlreadyActualPixels" xml:space="preserve"><value>Obraz jest już wyświetlany w rzeczywistym rozmiarze pikseli.</value></data>
   <data name="NoPreviousFile" xml:space="preserve"><value>Brak poprzedniego pliku w tym folderze.</value></data>

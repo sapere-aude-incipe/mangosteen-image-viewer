@@ -129,7 +129,16 @@ public sealed class SkiaImageDecoder : IImageDecoder
     {
         var info = new SKImageInfo(decodeSize.Width, decodeSize.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
         using var bitmap = CreateBitmapOrThrow(info, "the decoded Skia image");
-        var result = codec.GetPixels(info, bitmap.GetPixels());
+        // The viewer paints pixel values as sRGB, so let the codec convert images with another
+        // embedded profile (Display P3 phone photos, Adobe RGB). sRGB images are not touched.
+        using var srgb = SKColorSpace.CreateSrgb();
+        var result = codec.GetPixels(info.WithColorSpace(srgb), bitmap.GetPixels());
+        if (result == SKCodecResult.InvalidConversion)
+        {
+            // An unusable profile must not prevent displaying the image.
+            result = codec.GetPixels(info, bitmap.GetPixels());
+        }
+
         token.ThrowIfCancellationRequested();
 
         if (result is SKCodecResult.Success or SKCodecResult.IncompleteInput)

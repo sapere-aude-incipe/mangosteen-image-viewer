@@ -266,6 +266,10 @@ Portable builds cannot update in place. Open the GitHub Releases page?</value>
   <data name="Performance" xml:space="preserve"><value>Performance</value></data>
   <data name="ResetView" xml:space="preserve"><value>Reset view</value></data>
   <data name="RotationUnavailable" xml:space="preserve"><value>Rotation is unavailable in this viewing mode.</value></data>
+  <data name="MinimizeWindow" xml:space="preserve"><value>Minimize</value></data>
+  <data name="MaximizeWindow" xml:space="preserve"><value>Maximize</value></data>
+  <data name="RestoreWindow" xml:space="preserve"><value>Restore</value></data>
+  <data name="CloseWindow" xml:space="preserve"><value>Close</value></data>
   <data name="NoFileOpen" xml:space="preserve"><value>Open a file to use this command.</value></data>
   <data name="AlreadyActualPixels" xml:space="preserve"><value>Already displayed at actual pixels.</value></data>
   <data name="NoPreviousFile" xml:space="preserve"><value>No previous file in this folder.</value></data>

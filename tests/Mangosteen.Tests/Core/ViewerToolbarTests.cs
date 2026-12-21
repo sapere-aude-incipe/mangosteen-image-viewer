@@ -113,6 +113,33 @@ public sealed class ViewerToolbarTests
     });
 
     [TestMethod]
+    public Task Tooltips_Show_Shortcuts_And_Window_Buttons_Are_Localized() => StaTest.RunAsync(() =>
+    {
+        var window = CreateWindow();
+        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        foreach (var (name, shortcut) in new[] { ("PreviousButton", "(←)"), ("NextButton", "(→)"), ("DeleteButton", "(Del)") })
+        {
+            var button = (Button)window.FindName(name);
+            Assert.IsFalse(button.ToolTip.ToString()!.Contains(shortcut, StringComparison.Ordinal), name);
+            button.IsEnabled = true;
+            typeof(MainWindow).GetMethod("UpdateDisabledToolbarTooltips", flags)!.Invoke(window, null);
+            StringAssert.Contains(button.ToolTip.ToString()!, shortcut, name);
+        }
+
+        foreach (var (name, key) in new[]
+        {
+            ("MinimizeButton", LocalizedText.MinimizeWindow),
+            ("MaximizeRestoreButton", LocalizedText.MaximizeWindow),
+            ("CloseWindowButton", LocalizedText.CloseWindow)
+        })
+        {
+            Assert.AreEqual(LocalizedText.Get(key), ((Button)window.FindName(name)).ToolTip, name);
+        }
+
+        return Task.CompletedTask;
+    });
+
+    [TestMethod]
     public Task Counter_Space_Is_Stable_And_Dock_Fits_The_Minimum_Window() => StaTest.RunAsync(() =>
     {
         var window = CreateWindow();
