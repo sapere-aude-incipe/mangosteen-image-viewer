@@ -269,6 +269,16 @@ public sealed class MagickImageDecoder : IImageDecoder
     // BGRA export reads channels as stored, so CMYK would land in B/G/R as Y/M/C.
     internal static void ConvertToDisplayColorSpace(IMagickImage frame)
     {
+        if (frame.ColorSpace is ColorSpace.sRGB &&
+            frame.GetColorProfile() is { } profile &&
+            profile.Description?.Contains("sRGB", StringComparison.OrdinalIgnoreCase) != true)
+        {
+            // RGB numbers of another profile (Display P3, Adobe RGB); the viewer paints them as sRGB.
+            // When the profile is unusable the numbers are shown as they are.
+            _ = frame.TransformColorSpace(ColorProfiles.SRGB);
+            return;
+        }
+
         if (frame.ColorSpace is ColorSpace.sRGB or ColorSpace.RGB or ColorSpace.scRGB or
             ColorSpace.Gray or ColorSpace.LinearGray or ColorSpace.Transparent or ColorSpace.Undefined)
         {

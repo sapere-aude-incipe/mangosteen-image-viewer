@@ -266,6 +266,10 @@
   <data name="Performance" xml:space="preserve"><value>Производительность</value></data>
   <data name="ResetView" xml:space="preserve"><value>Сбросить вид</value></data>
   <data name="RotationUnavailable" xml:space="preserve"><value>Поворот недоступен в этом режиме просмотра.</value></data>
+  <data name="MinimizeWindow" xml:space="preserve"><value>Свернуть</value></data>
+  <data name="MaximizeWindow" xml:space="preserve"><value>Развернуть</value></data>
+  <data name="RestoreWindow" xml:space="preserve"><value>Восстановить</value></data>
+  <data name="CloseWindow" xml:space="preserve"><value>Закрыть</value></data>
   <data name="NoFileOpen" xml:space="preserve"><value>Откройте файл, чтобы использовать эту команду.</value></data>
   <data name="AlreadyActualPixels" xml:space="preserve"><value>Уже отображается в масштабе 1:1.</value></data>
   <data name="NoPreviousFile" xml:space="preserve"><value>В этой папке нет предыдущего файла.</value></data>

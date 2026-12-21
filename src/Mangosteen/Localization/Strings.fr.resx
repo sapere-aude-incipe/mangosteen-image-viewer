@@ -266,6 +266,10 @@ Les versions portables ne peuvent pas se mettre à jour sur place. Ouvrir la pag
   <data name="Performance" xml:space="preserve"><value>Performances</value></data>
   <data name="ResetView" xml:space="preserve"><value>Réinitialiser la vue</value></data>
   <data name="RotationUnavailable" xml:space="preserve"><value>La rotation n'est pas disponible dans ce mode d'affichage.</value></data>
+  <data name="MinimizeWindow" xml:space="preserve"><value>Réduire</value></data>
+  <data name="MaximizeWindow" xml:space="preserve"><value>Agrandir</value></data>
+  <data name="RestoreWindow" xml:space="preserve"><value>Restaurer</value></data>
+  <data name="CloseWindow" xml:space="preserve"><value>Fermer</value></data>
   <data name="NoFileOpen" xml:space="preserve"><value>Ouvrez un fichier pour utiliser cette commande.</value></data>
   <data name="AlreadyActualPixels" xml:space="preserve"><value>Déjà affiché en taille réelle.</value></data>
   <data name="NoPreviousFile" xml:space="preserve"><value>Aucun fichier précédent dans ce dossier.</value></data>

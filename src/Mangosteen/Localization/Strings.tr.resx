@@ -266,6 +266,10 @@ Taşınabilir sürümler yerinde güncellenemez. GitHub Releases sayfası açıl
   <data name="Performance" xml:space="preserve"><value>Performans</value></data>
   <data name="ResetView" xml:space="preserve"><value>Görünümü sıfırla</value></data>
   <data name="RotationUnavailable" xml:space="preserve"><value>Bu görüntüleme modunda döndürme kullanılamaz.</value></data>
+  <data name="MinimizeWindow" xml:space="preserve"><value>Simge durumuna küçült</value></data>
+  <data name="MaximizeWindow" xml:space="preserve"><value>Ekranı kapla</value></data>
+  <data name="RestoreWindow" xml:space="preserve"><value>Geri yükle</value></data>
+  <data name="CloseWindow" xml:space="preserve"><value>Kapat</value></data>
   <data name="NoFileOpen" xml:space="preserve"><value>Bu komutu kullanmak için bir dosya açın.</value></data>
   <data name="AlreadyActualPixels" xml:space="preserve"><value>Zaten gerçek piksel boyutunda görüntüleniyor.</value></data>
   <data name="NoPreviousFile" xml:space="preserve"><value>Bu klasörde önceki dosya yok.</value></data>

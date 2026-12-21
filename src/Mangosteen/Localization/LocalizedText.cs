@@ -21,6 +21,10 @@ internal static class LocalizedText
     public const string ModelFacesFormat = nameof(ModelFacesFormat);
     public const string RotationUnavailable = nameof(RotationUnavailable);
     public const string NoFileOpen = nameof(NoFileOpen);
+    public const string MinimizeWindow = nameof(MinimizeWindow);
+    public const string MaximizeWindow = nameof(MaximizeWindow);
+    public const string RestoreWindow = nameof(RestoreWindow);
+    public const string CloseWindow = nameof(CloseWindow);
     public const string AlreadyActualPixels = nameof(AlreadyActualPixels);
     public const string NoPreviousFile = nameof(NoPreviousFile);
     public const string NoNextFile = nameof(NoNextFile);
@@ -140,6 +144,10 @@ internal static class LocalizedText
     public static readonly string[] Keys =
     [
         ModelView,
+        MinimizeWindow,
+        MaximizeWindow,
+        RestoreWindow,
+        CloseWindow,
         ModelGridAtWorldOrigin,
         ModelGridAtWorldOriginTooltip,
         ModelViewerNotInstalled,

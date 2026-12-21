@@ -723,23 +723,20 @@
                             shell:WindowChrome.IsHitTestVisibleInChrome="True">
                     <Button x:Name="MinimizeButton"
                             Style="{StaticResource ChromeWindowButtonStyle}"
-                            Click="MinimizeButton_Click"
-                            ToolTip="Minimize">
+                            Click="MinimizeButton_Click">
                         <TextBlock Style="{StaticResource ChromeCaptionGlyphStyle}"
                                    Text="&#xE921;" />
                     </Button>
                     <Button x:Name="MaximizeRestoreButton"
                             Style="{StaticResource ChromeWindowButtonStyle}"
-                            Click="MaximizeRestoreButton_Click"
-                            ToolTip="Maximize">
+                            Click="MaximizeRestoreButton_Click">
                         <TextBlock x:Name="MaximizeRestoreIcon"
                                    Style="{StaticResource ChromeCaptionGlyphStyle}"
                                    Text="&#xE922;" />
                     </Button>
                     <Button x:Name="CloseWindowButton"
                             Style="{StaticResource ChromeCloseButtonStyle}"
-                            Click="CloseWindowButton_Click"
-                            ToolTip="Close">
+                            Click="CloseWindowButton_Click">
                         <TextBlock Style="{StaticResource ChromeCaptionGlyphStyle}"
                                    Text="&#xE8BB;" />
                     </Button>

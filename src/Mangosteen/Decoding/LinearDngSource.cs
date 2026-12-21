@@ -6,7 +6,7 @@ namespace Mangosteen.Decoding;
 
 /// <summary>
 /// Renders "linear" DNGs (already demosaiced RGB, PhotometricInterpretation LinearRaw), such as
-/// VueScan's scanner DNGs, through libvips, so the full image streams lazily, tile by tile.
+/// VueScan's scanner DNGs, through libvips.
 /// The DNG's own black/white levels, reduction matrix (which drops an infrared plane),
 /// colour matrix, as-shot white and baseline exposure are applied, then the result is encoded
 /// as 16-bit sRGB. No automatic brightening is done: the picture looks as the DNG stores it.
@@ -27,6 +27,7 @@ internal static class LinearDngSource
 
     private static readonly double[] D65Xyz = [0.95047, 1.0, 1.08883];
 
+    private const int MaximumCachedRecipes = 256;
     private static readonly ConcurrentDictionary<(string Path, long Length, DateTime LastWrite), Recipe?> Cache = new();
 
     /// <summary>The display-ready image for a supported linear DNG, otherwise null.</summary>
@@ -37,7 +38,7 @@ internal static class LinearDngSource
             return null;
         }
 
-        using var raw = Image.Tiffload(path, subifd: recipe.SubIfdIndex, access: Enums.Access.Random, failOn: Enums.FailOn.None);
+        using var raw = VipsFileLoader.LoadTiffSubImage(path, recipe.SubIfdIndex);
         if (raw.Bands != recipe.InputBands || raw.Width != recipe.Width || raw.Height != recipe.Height)
         {
             return null;
@@ -66,7 +67,10 @@ internal static class LinearDngSource
     /// <summary>Opens <paramref name="path"/> through the DNG path when it applies, otherwise with libvips' own loader.</summary>
     public static Image OpenOrLoad(string path, Enums.Access access)
     {
-        return TryOpen(path) ?? Image.NewFromFile(path, access: access, failOn: Enums.FailOn.None);
+        return TryOpen(path) ??
+            (access == Enums.Access.Random
+                ? VipsFileLoader.LoadRandomAccess(path)
+                : Image.NewFromFile(path, access: access, failOn: Enums.FailOn.None));
     }
 
     private static Recipe? TryGetRecipe(string path)
@@ -87,9 +91,22 @@ internal static class LinearDngSource
             return null;
         }
 
-        return Cache.GetOrAdd(
-            (Path.GetFullPath(path), file.Length, file.LastWriteTimeUtc),
-            static key => RawSubImageProbe.TryRead(key.Path) is { } layout ? CreateRecipe(layout) : null);
+        try
+        {
+            var key = (Path.GetFullPath(path), file.Length, file.LastWriteTimeUtc);
+            if (Cache.TryGetValue(key, out var cached)) return cached;
+
+            var recipe = RawSubImageProbe.Read(path) is { } layout ? CreateRecipe(layout) : null;
+            if (Cache.Count >= MaximumCachedRecipes) Cache.Clear();
+            Cache[key] = recipe;
+            return recipe;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The scanner may still be writing the file. That says nothing about its layout, so do
+            // not remember it: the next attempt must look again.
+            return null;
+        }
     }
 
     internal static Recipe? CreateRecipe(RawSubImageProbe.SubImageLayout layout)

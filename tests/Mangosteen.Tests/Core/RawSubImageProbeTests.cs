@@ -45,6 +45,93 @@ public sealed class RawSubImageProbeTests
     }
 
     [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void FindsFullImageInBigTiff(bool bigEndian)
+    {
+        using var stream = new MemoryStream(BuildDng(bigEndian, thumbnailFirst: true, VueScanInfrared, bigTiff: true));
+
+        var layout = RawSubImageProbe.TryRead(stream);
+
+        Assert.IsNotNull(layout);
+        Assert.AreEqual(FullWidth, layout.Main.Width);
+        Assert.AreEqual(FullHeight, layout.Main.Height);
+        Assert.IsNotNull(LinearDngSource.CreateRecipe(layout));
+    }
+
+    [TestMethod]
+    public void TruncatedBigTiffIsRejected()
+    {
+        var dng = BuildDng(bigEndian: false, thumbnailFirst: true, bigTiff: true);
+        foreach (var length in new[] { 9, 16, 20, dng.Length - 40 })
+        {
+            using var truncated = new MemoryStream(dng[..length]);
+            Assert.IsNull(RawSubImageProbe.TryRead(truncated), $"{length} bytes");
+        }
+
+        // A directory offset outside any possible file.
+        dng.AsSpan(8, 8).Fill(0x7F);
+        using var wild = new MemoryStream(dng);
+        Assert.IsNull(RawSubImageProbe.TryRead(wild));
+    }
+
+    [TestMethod]
+    public async Task BigTiffDng_DecodesFullImageNotThumbnail()
+    {
+        var path = Path.Combine(_directory, "huge.dng");
+        await File.WriteAllBytesAsync(path, BuildDng(bigEndian: false, thumbnailFirst: true, VueScanInfrared, bigTiff: true));
+
+        var pixel = await DecodeCentreAsync(path);
+
+        Assert.AreEqual(188, pixel.Red, 2);
+        Assert.AreEqual(124, pixel.Green, 2);
+        Assert.AreEqual(255, pixel.Blue, 2);
+    }
+
+    [TestMethod]
+    public async Task DngOverwrittenUnderTheSameName_ShowsTheNewScan()
+    {
+        var path = Path.Combine(_directory, "scan.dng");
+        await File.WriteAllBytesAsync(path, BuildDng(bigEndian: false, thumbnailFirst: true, VueScanInfrared));
+        Assert.AreEqual(188, (await DecodeCentreAsync(path)).Red, 2);
+
+        var rescan = VueScanInfrared with { Pixel = static (x, y, band) => band == 1 ? (ushort)65535 : (ushort)0 };
+        await File.WriteAllBytesAsync(path, BuildDng(bigEndian: false, thumbnailFirst: true, rescan));
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddMinutes(1));
+
+        // Twice: the second open reuses libvips' cached load and must get the new one.
+        for (var i = 0; i < 2; i++)
+        {
+            var pixel = await DecodeCentreAsync(path);
+            Assert.AreEqual(0, pixel.Red, 2);
+            Assert.AreEqual(255, pixel.Green, 2);
+        }
+    }
+
+    [TestMethod]
+    public void DngThatWasLockedIsRecognisedOnceItIsReadable()
+    {
+        var path = Path.Combine(_directory, "busy.dng");
+        File.WriteAllBytes(path, BuildDng(bigEndian: false, thumbnailFirst: true, VueScanInfrared));
+        using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            Assert.IsFalse(LinearDngSource.CanOpen(path));
+        }
+
+        Assert.IsTrue(LinearDngSource.CanOpen(path));
+    }
+
+    private static async Task<SKColor> DecodeCentreAsync(string path)
+    {
+        using var registry = DecoderRegistry.CreateDefault();
+        using var full = await registry.DecodeAsync(new ImageDecodeRequest(path, FullResolution: true), CancellationToken.None);
+        Assert.AreEqual("libvips", full.Metadata.DecoderName);
+        using var bitmap = SKBitmap.FromImage(full.Frames[0].Image);
+        Assert.AreEqual(FullWidth, bitmap.Width);
+        return bitmap.GetPixel(FullWidth / 2, FullHeight / 2);
+    }
+
+    [TestMethod]
     public void ReturnsNullWhenFirstImageIsTheFullImage()
     {
         using var stream = new MemoryStream(BuildDng(bigEndian: false, thumbnailFirst: false));
@@ -246,7 +333,7 @@ public sealed class RawSubImageProbeTests
     /// IFD0 is an 8-bit RGB thumbnail (NewSubFileType 1) and the 16-bit LinearRaw image is in a SubIFD.
     /// Otherwise IFD0 is the full image and the SubIFD a thumbnail.
     /// </summary>
-    private static byte[] BuildDng(bool bigEndian, bool thumbnailFirst, DngOptions? options = null)
+    private static byte[] BuildDng(bool bigEndian, bool thumbnailFirst, DngOptions? options = null, bool bigTiff = false)
     {
         options ??= new DngOptions();
         var thumbPixels = new byte[ThumbWidth * ThumbHeight * 3];
@@ -277,7 +364,7 @@ public sealed class RawSubImageProbeTests
         var full = new ImageSpec(0, FullWidth, FullHeight, 16, options.Photometric, fullPixels, bands);
         var (first, second) = thumbnailFirst ? (thumb, full) : (full, thumb);
 
-        var writer = new TiffWriter(bigEndian);
+        var writer = new TiffWriter(bigEndian, bigTiff);
         var firstData = writer.Append(first.Pixels);
         var secondData = writer.Append(second.Pixels);
 
@@ -361,14 +448,25 @@ public sealed class RawSubImageProbeTests
     private sealed class TiffWriter
     {
         private readonly bool _bigEndian;
+        private readonly bool _bigTiff;
         private readonly MemoryStream _stream = new();
 
-        public TiffWriter(bool bigEndian)
+        private int InlineSize => _bigTiff ? 8 : 4;
+        private int HeadSize(int entries) => _bigTiff ? 8 + entries * 20 + 8 : 2 + entries * 12 + 4;
+
+        public TiffWriter(bool bigEndian, bool bigTiff)
         {
             _bigEndian = bigEndian;
+            _bigTiff = bigTiff;
             _stream.Write(bigEndian ? "MM"u8 : "II"u8);
-            WriteU16(42);
-            WriteU32(0);
+            WriteU16((ushort)(bigTiff ? 43 : 42));
+            if (bigTiff)
+            {
+                WriteU16(8);
+                WriteU16(0);
+            }
+
+            WriteOffset(0);
         }
 
         public long Length => _stream.Length;
@@ -383,49 +481,50 @@ public sealed class RawSubImageProbeTests
 
         public long MeasureIfd(List<Entry> entries)
         {
-            return 2 + entries.Count * 12 + 4 + entries.Sum(e => Padded(Payload(e).Length));
+            return HeadSize(entries.Count) + entries.Sum(e => Padded(Payload(e).Length));
         }
 
         public void WriteIfd(List<Entry> entries)
         {
             var ifdOffset = _stream.Length;
-            var extraOffset = ifdOffset + 2 + entries.Count * 12 + 4;
+            var extraOffset = ifdOffset + HeadSize(entries.Count);
             var extra = new MemoryStream();
-            WriteU16((ushort)entries.Count);
+            if (_bigTiff) WriteOffset(entries.Count);
+            else WriteU16((ushort)entries.Count);
             foreach (var entry in entries)
             {
                 var payload = Payload(entry);
                 WriteU16(entry.Tag);
                 WriteU16(entry.Type);
-                WriteU32((uint)(entry.Type is 5 or 10 ? entry.Values.Length / 2 : entry.Values.Length));
-                if (payload.Length <= 4)
+                WriteOffset((uint)(entry.Type is 5 or 10 ? entry.Values.Length / 2 : entry.Values.Length));
+                if (payload.Length <= InlineSize)
                 {
                     _stream.Write(payload);
-                    _stream.Write(new byte[4 - payload.Length]);
+                    _stream.Write(new byte[InlineSize - payload.Length]);
                 }
                 else
                 {
-                    WriteU32((uint)(extraOffset + extra.Length));
+                    WriteOffset(extraOffset + extra.Length);
                     extra.Write(payload);
                     if (extra.Length % 2 != 0) extra.WriteByte(0);
                 }
             }
 
-            WriteU32(0);
+            WriteOffset(0);
             extra.Position = 0;
             extra.CopyTo(_stream);
         }
 
         public void SetFirstIfd(long offset)
         {
-            _stream.Position = 4;
-            WriteU32((uint)offset);
+            _stream.Position = _bigTiff ? 8 : 4;
+            WriteOffset(offset);
             _stream.Position = _stream.Length;
         }
 
         public byte[] ToArray() => _stream.ToArray();
 
-        private static long Padded(int length) => length <= 4 ? 0 : length + (length % 2);
+        private long Padded(int length) => length <= InlineSize ? 0 : length + (length % 2);
 
         private byte[] Payload(Entry entry)
         {
@@ -456,6 +555,20 @@ public sealed class RawSubImageProbeTests
             Span<byte> buffer = stackalloc byte[2];
             if (_bigEndian) BinaryPrimitives.WriteUInt16BigEndian(buffer, value);
             else BinaryPrimitives.WriteUInt16LittleEndian(buffer, value);
+            _stream.Write(buffer);
+        }
+
+        private void WriteOffset(long value)
+        {
+            if (!_bigTiff)
+            {
+                WriteU32((uint)value);
+                return;
+            }
+
+            Span<byte> buffer = stackalloc byte[8];
+            if (_bigEndian) BinaryPrimitives.WriteInt64BigEndian(buffer, value);
+            else BinaryPrimitives.WriteInt64LittleEndian(buffer, value);
             _stream.Write(buffer);
         }
 

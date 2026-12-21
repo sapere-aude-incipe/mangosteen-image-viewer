@@ -266,6 +266,10 @@ Portable Builds können sich nicht direkt aktualisieren. GitHub Releases-Seite �
   <data name="Performance" xml:space="preserve"><value>Leistung</value></data>
   <data name="ResetView" xml:space="preserve"><value>Ansicht zurücksetzen</value></data>
   <data name="RotationUnavailable" xml:space="preserve"><value>Drehen ist in diesem Anzeigemodus nicht verfügbar.</value></data>
+  <data name="MinimizeWindow" xml:space="preserve"><value>Minimieren</value></data>
+  <data name="MaximizeWindow" xml:space="preserve"><value>Maximieren</value></data>
+  <data name="RestoreWindow" xml:space="preserve"><value>Wiederherstellen</value></data>
+  <data name="CloseWindow" xml:space="preserve"><value>Schließen</value></data>
   <data name="NoFileOpen" xml:space="preserve"><value>Öffnen Sie eine Datei, um diesen Befehl zu verwenden.</value></data>
   <data name="AlreadyActualPixels" xml:space="preserve"><value>Wird bereits in Originalgröße angezeigt.</value></data>
   <data name="NoPreviousFile" xml:space="preserve"><value>Keine vorherige Datei in diesem Ordner.</value></data>

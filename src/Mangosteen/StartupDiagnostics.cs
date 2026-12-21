@@ -93,7 +93,7 @@ internal static class StartupDiagnostics
             value.Equals("default", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static string GetDiagnosticsDirectory()
+    internal static string GetDiagnosticsDirectory()
     {
         var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         var root = string.IsNullOrWhiteSpace(localAppData)

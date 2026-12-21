@@ -161,6 +161,8 @@ The unpacked all-features test executable is written to
 
 This readiness mode does not perform telemetry, update checks, or network activity. Disable it from `Options` to remove Mangosteen from Windows startup and restore normal close-to-exit behavior.
 
+If something goes wrong, Mangosteen writes the error to `%LocalAppData%\Mangosteen Image Viewer\Diagnostics\errors.log`. The file is small, stays on your computer, can contain file names, and is safe to delete.
+
 ## Release Process
 
 CI builds and tests every push and pull request on Windows using NuGet lock files. Pull requests also build unsigned installer and portable zip artifacts for testing from the Actions run page.

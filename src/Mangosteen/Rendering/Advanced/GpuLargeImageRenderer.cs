@@ -16,6 +16,7 @@ internal sealed class GpuLargeImageRenderer : IDisposable
     private readonly SemaphoreSlim _decodeGate = new(2, 2);
     private readonly Dictionary<ImageTileKey, TextureEntry> _textures = [];
     private readonly Dictionary<ImageTileKey, CancellationTokenSource> _pendingTiles = [];
+    private HashSet<ImageTileKey> _wantedTiles = [];
     private CancellationTokenSource _loadCts = new();
     private ImagePyramid? _pyramid;
     private ViewerState? _viewState;
@@ -116,6 +117,7 @@ internal sealed class GpuLargeImageRenderer : IDisposable
         _loadCts.Dispose();
         _loadCts = new CancellationTokenSource();
         _pendingTiles.Clear();
+        _wantedTiles = [];
         if (_host.IsSurfaceReady)
         {
             // Render would swap an undrawn back buffer onto a still-visible surface.
@@ -215,9 +217,10 @@ internal sealed class GpuLargeImageRenderer : IDisposable
         var level = _pyramid.ChooseLevel(zoom);
         var generation = _generation;
         var wanted = _pyramid.GetTilesForSourceRect(level, sourceLeft, sourceTop, sourceRight, sourceBottom).ToArray();
+        _wantedTiles = [.. wanted];
         foreach (var pair in _pendingTiles.ToArray())
         {
-            if (wanted.Contains(pair.Key)) continue;
+            if (_wantedTiles.Contains(pair.Key)) continue;
             _pendingTiles.Remove(pair.Key);
             pair.Value.Cancel();
         }
@@ -399,16 +402,39 @@ internal sealed class GpuLargeImageRenderer : IDisposable
 
     private void TrimTextureCache()
     {
-        var total = _textures.Values.Sum(texture => texture.EstimatedBytes);
-        foreach (var key in _textures.OrderBy(pair => pair.Value.LastUse).Select(pair => pair.Key).ToArray())
+        var evicted = SelectEvictions(
+            _textures.Select(pair => (pair.Key, pair.Value.EstimatedBytes, pair.Value.LastUse)),
+            _wantedTiles,
+            TextureBudgetBytes);
+        foreach (var key in evicted)
         {
-            if (total <= TextureBudgetBytes) break;
-            var entry = _textures[key];
-            var texture = entry.Texture;
+            var texture = _textures[key].Texture;
             OpenGl11.DeleteTextures(1, ref texture);
             _textures.Remove(key);
-            total -= entry.EstimatedBytes;
         }
+    }
+
+    /// <summary>
+    /// The least recently used tiles to drop to get within the budget. Tiles of the current view are
+    /// kept even above it: a very large screen needs more than the budget for 16-bit images, and a
+    /// dropped tile would be requested again at once, reloading forever.
+    /// </summary>
+    internal static List<ImageTileKey> SelectEvictions(
+        IEnumerable<(ImageTileKey Key, long Bytes, long LastUse)> tiles,
+        IReadOnlySet<ImageTileKey> wanted,
+        long budgetBytes)
+    {
+        var all = tiles.ToArray();
+        var total = all.Sum(static tile => tile.Bytes);
+        var evicted = new List<ImageTileKey>();
+        foreach (var tile in all.Where(tile => !wanted.Contains(tile.Key)).OrderBy(static tile => tile.LastUse))
+        {
+            if (total <= budgetBytes) break;
+            evicted.Add(tile.Key);
+            total -= tile.Bytes;
+        }
+
+        return evicted;
     }
 
     private void DeleteTextures()

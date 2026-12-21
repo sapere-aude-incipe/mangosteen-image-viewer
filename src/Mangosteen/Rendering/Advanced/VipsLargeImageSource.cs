@@ -17,7 +17,8 @@ internal sealed class VipsLargeImageSource : ILargeImageSource
 {
     private const int LanczosFilterMarginPixels = 3;
     // v2: reduced levels come from a shrink-on-load thumbnail instead of per-tile Lanczos.
-    public const string DecoderVersion = "libvips-8.18-mangosteen-tiles-v2";
+    // v3: v2 could store the old picture's tiles for a file overwritten under the same name.
+    public const string DecoderVersion = "libvips-8.18-mangosteen-tiles-v3";
     /// <summary>Reduced levels up to this decoded size are built once and kept in memory.</summary>
     internal const long MaximumCachedLevelBytes = 96L * 1024 * 1024;
     private const long MaximumCachedLevelsBytes = 192L * 1024 * 1024;

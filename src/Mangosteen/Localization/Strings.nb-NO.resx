@@ -266,6 +266,10 @@ Portable versjoner kan ikke oppdateres på stedet. Vil du åpne GitHub Releases-
   <data name="Performance" xml:space="preserve"><value>Ytelse</value></data>
   <data name="ResetView" xml:space="preserve"><value>Tilbakestill visning</value></data>
   <data name="RotationUnavailable" xml:space="preserve"><value>Rotering er ikke tilgjengelig i denne visningsmodusen.</value></data>
+  <data name="MinimizeWindow" xml:space="preserve"><value>Minimer</value></data>
+  <data name="MaximizeWindow" xml:space="preserve"><value>Maksimer</value></data>
+  <data name="RestoreWindow" xml:space="preserve"><value>Gjenopprett</value></data>
+  <data name="CloseWindow" xml:space="preserve"><value>Lukk</value></data>
   <data name="NoFileOpen" xml:space="preserve"><value>Åpne en fil for å bruke denne kommandoen.</value></data>
   <data name="AlreadyActualPixels" xml:space="preserve"><value>Vises allerede i faktisk pikselstørrelse.</value></data>
   <data name="NoPreviousFile" xml:space="preserve"><value>Ingen forrige fil i denne mappen.</value></data>

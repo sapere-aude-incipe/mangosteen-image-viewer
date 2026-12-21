@@ -266,6 +266,10 @@
   <data name="Performance" xml:space="preserve"><value>性能</value></data>
   <data name="ResetView" xml:space="preserve"><value>重置视图</value></data>
   <data name="RotationUnavailable" xml:space="preserve"><value>此查看模式下无法旋转。</value></data>
+  <data name="MinimizeWindow" xml:space="preserve"><value>最小化</value></data>
+  <data name="MaximizeWindow" xml:space="preserve"><value>最大化</value></data>
+  <data name="RestoreWindow" xml:space="preserve"><value>还原</value></data>
+  <data name="CloseWindow" xml:space="preserve"><value>关闭</value></data>
   <data name="NoFileOpen" xml:space="preserve"><value>请打开文件以使用此命令。</value></data>
   <data name="AlreadyActualPixels" xml:space="preserve"><value>已按实际像素显示。</value></data>
   <data name="NoPreviousFile" xml:space="preserve"><value>此文件夹中没有上一个文件。</value></data>
