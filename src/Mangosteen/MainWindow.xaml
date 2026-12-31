@@ -1049,8 +1049,7 @@
                        PlacementTarget="{Binding ElementName=ZoomPopupButton}"
                        PopupAnimation="Fade"
                        Opened="ZoomPopup_Opened"
-                       Closed="ZoomPopup_Closed"
-                       StaysOpen="False">
+                       Closed="ZoomPopup_Closed">
                     <Border Padding="10,8"
                             Background="{DynamicResource PanelBackground}"
                             BorderBrush="{DynamicResource PanelBorder}"

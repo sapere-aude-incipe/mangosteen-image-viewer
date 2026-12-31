@@ -223,6 +223,9 @@ public partial class MainWindow : Window
         UpdateToolbarDensity();
         UpdateMaximizeRestoreButton();
 
+        Deactivated += CloseZoomPopup;
+        LocationChanged += CloseZoomPopup;
+        SizeChanged += CloseZoomPopup;
         _animationTimer.Tick += AnimationTimer_Tick;
         _autoRefreshTimer.Tick += AutoRefreshTimer_Tick;
         StartupDiagnostics.Mark("window.ctor.end");
@@ -1355,6 +1358,7 @@ public partial class MainWindow : Window
 
     private void NativeGlHost_PointerPressed(object? sender, NativePointerEvent e)
     {
+        ZoomPopup.IsOpen = false; // clicks on the native surface never reach WPF
         _isNativePointerDown = true;
         _lastNativePointer = e;
     }
@@ -1445,6 +1449,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        ZoomPopup.IsOpen = false;
         UpdateImageContextMenuItems();
         ImageContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
         ImageContextMenu.IsOpen = true;
@@ -1858,6 +1863,7 @@ public partial class MainWindow : Window
         targetZoom = Math.Clamp(targetZoom, GetSliderMinimumZoom(), GetSliderMaximumZoom());
         if (_contentMode == ViewerContentMode.Model)
         {
+            _pendingModelZoom = 1; // the chosen zoom replaces wheel input still waiting
             _modelRenderer?.SetZoom(targetZoom);
             UpdateZoomText();
             return;
@@ -1888,6 +1894,7 @@ public partial class MainWindow : Window
 
     private async void Window_PreviewMouseDown(object sender, MouseButtonEventArgs e)
     {
+        if (ZoomPopup.IsOpen && ClickClosesZoomPopup(e.OriginalSource as DependencyObject)) ZoomPopup.IsOpen = false;
         var navigationDelta = GetNavigationDeltaForMouseButton(e.ChangedButton);
         if (navigationDelta == 0)
         {
@@ -1995,6 +2002,25 @@ public partial class MainWindow : Window
     {
         ZoomPopup.IsOpen = !ZoomPopup.IsOpen;
     }
+
+    /// <summary>
+    /// A self-closing popup (StaysOpen=False) swallows the click that closes it, so the button
+    /// under the pointer had to be clicked twice. Closing it here lets that click through.
+    /// </summary>
+    internal bool ClickClosesZoomPopup(DependencyObject? target)
+    {
+        for (var node = target; node is not null; node = node is Visual
+            ? VisualTreeHelper.GetParent(node) ?? LogicalTreeHelper.GetParent(node)
+            : LogicalTreeHelper.GetParent(node))
+        {
+            // The zoom button closes the popup with its own click.
+            if (ReferenceEquals(node, ZoomPopup.Child) || ReferenceEquals(node, ZoomPopupButton)) return false;
+        }
+
+        return true;
+    }
+
+    private void CloseZoomPopup(object? sender, EventArgs e) => ZoomPopup.IsOpen = false;
 
     private void ZoomPopup_Opened(object? sender, EventArgs e)
     {
@@ -2302,8 +2328,7 @@ public partial class MainWindow : Window
             case ViewerKeyboardCommand.Fit:
                 if (_contentMode == ViewerContentMode.Model)
                 {
-                    _modelRenderer?.ResetView();
-                    UpdateZoomText();
+                    ResetModelView();
                     break;
                 }
                 if (IsCurrentPreviewAwaitingFullResolution)
@@ -2999,12 +3024,20 @@ public partial class MainWindow : Window
         UpdateRotationControls();
     }
 
+    private void ResetModelView()
+    {
+        // Drag and wheel input waits until no more input is pending. Whatever was made before the
+        // reset must not be applied after it, or the view ends up away from the starting position.
+        (_pendingOrbitX, _pendingOrbitY, _pendingModelZoom) = (0, 0, 1);
+        _modelRenderer?.ResetView();
+        UpdateZoomText();
+    }
+
     private void ToggleActualPixels()
     {
         if (_contentMode == ViewerContentMode.Model)
         {
-            _modelRenderer?.ResetView();
-            UpdateZoomText();
+            ResetModelView();
             return;
         }
         if (_image is null) return;
