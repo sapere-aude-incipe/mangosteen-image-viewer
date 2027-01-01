@@ -113,6 +113,39 @@ public sealed class ViewerToolbarTests
     });
 
     [TestMethod]
+    public Task Reset_View_Discards_Model_Input_That_Is_Still_Waiting() => StaTest.RunAsync(() =>
+    {
+        var window = CreateWindow();
+        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        System.Reflection.FieldInfo Field(string name) => typeof(MainWindow).GetField(name, flags)!;
+        Field("_contentMode").SetValue(window, Enum.Parse(Field("_contentMode").FieldType, "Model"));
+        Field("_pendingOrbitX").SetValue(window, 160.0);
+        Field("_pendingOrbitY").SetValue(window, 80.0);
+        Field("_pendingModelZoom").SetValue(window, 3.0);
+
+        typeof(MainWindow).GetMethod("ToggleActualPixels", flags)!.Invoke(window, null);
+
+        Assert.AreEqual(0.0, Field("_pendingOrbitX").GetValue(window));
+        Assert.AreEqual(0.0, Field("_pendingOrbitY").GetValue(window));
+        Assert.AreEqual(1.0, Field("_pendingModelZoom").GetValue(window));
+        return Task.CompletedTask;
+    });
+
+    [TestMethod]
+    public Task Zoom_Popup_Closes_Without_Swallowing_The_Click_On_Another_Button() => StaTest.RunAsync(() =>
+    {
+        var window = CreateWindow();
+        var popup = (System.Windows.Controls.Primitives.Popup)window.FindName("ZoomPopup");
+        Assert.IsTrue(popup.StaysOpen, "A self-closing popup captures the mouse and swallows the click that closes it.");
+
+        foreach (var (name, closes) in new[] { ("ZoomText", false), ("ZoomSlider", false), ("ZoomPopupButton", false), ("ActualPixelsButton", true), ("DeleteButton", true) })
+        {
+            Assert.AreEqual(closes, window.ClickClosesZoomPopup((DependencyObject)window.FindName(name)), name);
+        }
+        return Task.CompletedTask;
+    });
+
+    [TestMethod]
     public Task Tooltips_Show_Shortcuts_And_Window_Buttons_Are_Localized() => StaTest.RunAsync(() =>
     {
         var window = CreateWindow();
